@@ -70,6 +70,11 @@ pub fn subtract_intervals_into(
     cutters.sort_unstable();
     let mut cursor = base.0;
     for &(raw_a, raw_b) in cutters.iter() {
+        // Ignore degenerate or inverted intervals: a malformed window rect
+        // must not produce overlapping output.
+        if raw_b <= raw_a {
+            continue;
+        }
         if raw_b <= cursor || raw_a >= base.1 {
             continue;
         }
@@ -139,6 +144,15 @@ mod tests {
         assert_eq!(
             subtract_intervals((0, 100), &[(10, 20), (15, 30), (90, 120)]),
             vec![(0, 10), (30, 90)]
+        );
+    }
+
+    #[test]
+    fn subtract_ignores_inverted_intervals() {
+        assert_eq!(subtract_intervals((0, 100), &[(20, 10)]), vec![(0, 100)]);
+        assert_eq!(
+            subtract_intervals((0, 100), &[(30, 10), (40, 60)]),
+            vec![(0, 40), (60, 100)]
         );
     }
 
