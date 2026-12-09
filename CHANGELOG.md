@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to Snowfall are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-09
+
+First public release.
+
+### Added
+
+- Five seasonal effects: **Snow**, **Rain**, **Leaves**, **Sakura**, **Fireworks**, switchable from the tray menu with a soft cross-fade.
+- Per-monitor, click-through, always-on-top overlay windows (layered, non-activating, tool windows) with Per-Monitor DPI Awareness V2.
+- Window-aware weather: DWM extended frame bounds, cloaked/minimised filtering and Z-order occlusion; snow, leaves and petals accumulate on visible window tops and the taskbar.
+- Heightmap pile accumulation with diffusion, a height cap, slide-off when windows move/resize/close, and released resting particles.
+- Rain splashes and lightning flashes; pointer-scattered leaf piles; sakura petals that rest and fade; fireworks shells with sphere, ring and willow bursts plus ember trails.
+- System tray icon and menu: effect picker, amount presets (25%-200%), pause, start with Windows, quit. Tray glyph changes with the effect.
+- Global `Ctrl+Alt+S` pause hotkey.
+- Persistent settings in `%APPDATA%\Snowfall\settings.json`; rotating logs in `%LOCALAPPDATA%\Snowfall\logs`.
+- Automatic pause for fullscreen apps, locked sessions and (optionally) battery power; below-normal process priority.
+- Multi-monitor hot-plug recovery, topmost re-assertion and display/DPI change handling.
+- Procedural art only: sprites, tray icons and the exe icon are generated from code.
+- 43 automated tests covering geometry, particle pools, ledges/occlusion, pile behaviour, all five effects, mode switching, determinism, stress and degenerate inputs.
+
+### Notes
+
+- The Windows build is unsigned; SmartScreen may warn on first run.
+- Wallpapers, the settings window, Phase 4 play extras, installer and auto-update are not included in this release.
+
+[0.1.0]: https://github.com/DhruvProgrammer/snowfall/releases/tag/v0.1.0
