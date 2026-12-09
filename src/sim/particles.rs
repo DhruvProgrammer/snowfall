@@ -187,4 +187,33 @@ mod tests {
         assert_eq!(pool.live(), 0);
         assert!(pool.spawn(p(Kind::Petal)).is_some());
     }
+
+    #[test]
+    fn randomized_spawn_kill_never_corrupts_the_pool() {
+        use crate::sim::rng::Rng;
+        let mut rng = Rng::new(1234);
+        let mut pool = ParticlePool::new(64);
+        let mut handles: Vec<u32> = Vec::new();
+        for _ in 0..20_000 {
+            if rng.chance(0.55) || handles.is_empty() {
+                if let Some(h) = pool.spawn(p(Kind::Snow)) {
+                    handles.push(h);
+                }
+            } else {
+                let idx = rng.int(0, handles.len() as i32) as usize;
+                let h = handles.swap_remove(idx);
+                pool.kill(h);
+            }
+            assert!(pool.live() <= 64);
+            assert_eq!(pool.live(), handles.len());
+        }
+        // The free list must still hold exactly the free slots: after clear we
+        // can spawn the full capacity again.
+        pool.clear();
+        let mut spawned = 0;
+        while pool.spawn(p(Kind::Rain)).is_some() {
+            spawned += 1;
+        }
+        assert_eq!(spawned, 64);
+    }
 }
