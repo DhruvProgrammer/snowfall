@@ -136,7 +136,11 @@ impl World {
 
     /// Switch weather mode with a soft fade instead of a hard cut.
     pub fn set_mode(&mut self, mode: WeatherMode) {
-        if mode == self.mode && self.pending_mode.is_none() {
+        if mode == self.mode {
+            // Re-selecting the current mode cancels a pending switch and fades
+            // back in; it must not wipe the particles with a hard reset.
+            self.pending_mode = None;
+            self.fade_dir = 1.0;
             return;
         }
         self.pending_mode = Some(mode);
@@ -163,7 +167,10 @@ impl World {
     /// `taskbars` are the taskbar rectangles in screen coordinates.
     pub fn update(&mut self, dt: f32, windows: &[TrackedWindow], taskbars: &[Rect]) {
         // Spec: never advance more than 1/30 s in one step, so a hitch cannot
-        // launch a burst of particles.
+        // launch a burst of particles. NaN/Inf must never poison the world.
+        if !dt.is_finite() {
+            return;
+        }
         let dt = dt.clamp(0.0, 1.0 / 30.0);
         if dt == 0.0 {
             return;
