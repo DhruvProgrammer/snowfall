@@ -23,10 +23,12 @@ pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> u32 {
     (a32 << 24) | (pr << 16) | (pg << 8) | pb
 }
 
+/// Divide each of the two packed 16-bit lanes by 255 (rounded), without
+/// letting a carry from the low lane bleed into the high one.
 #[inline]
 fn mul255(x: u32) -> u32 {
-    let t = x + 128;
-    (t + (t >> 8)) >> 8
+    let t = x + 0x0080_0080;
+    ((t + ((t >> 8) & 0x00FF_00FF)) >> 8) & 0x00FF_00FF
 }
 
 /// Source-over blend of two premultiplied colours.
@@ -259,7 +261,14 @@ pub fn render_world(
     }
 
     for (_, p) in world.particles.iter_active() {
-        if !monitor.contains(p.x as i32, p.y as i32) {
+        // Sprites can straddle a monitor seam, so draw anything whose
+        // bounding box may touch this monitor; the canvas clips the rest.
+        let margin = 24.0;
+        if p.x < monitor.left as f32 - margin
+            || p.x >= monitor.right as f32 + margin
+            || p.y < monitor.top as f32 - margin
+            || p.y >= monitor.bottom as f32 + margin
+        {
             continue;
         }
         draw_particle(canvas, p, ox, oy, sprites, world.time, world.fade);
@@ -427,6 +436,40 @@ mod tests {
         let dst = rgba(10, 20, 30, 255);
         let src = rgba(200, 100, 50, 255);
         assert_eq!(blend_px(dst, src), src);
+    }
+
+    #[test]
+    fn half_transparent_white_over_white_stays_white() {
+        let white = rgba(255, 255, 255, 255);
+        let half_white = rgba(255, 255, 255, 128);
+        assert_eq!(blend_px(white, half_white), white);
+    }
+
+    #[test]
+    fn blend_keeps_channels_independent() {
+        let red = rgba(255, 0, 0, 255);
+        let half_blue = rgba(0, 0, 255, 128);
+        let out = blend_px(red, half_blue);
+        assert_eq!(out & 0xFF, 128, "blue lane");
+        assert_eq!((out >> 8) & 0xFF, 0, "green lane");
+        assert_eq!((out >> 16) & 0xFF, 127, "red lane");
+        assert_eq!(out >> 24, 255, "alpha lane");
+    }
+
+    #[test]
+    fn packed_mul255_never_bleeds_between_lanes() {
+        // 255*255 in both lanes: each lane must stay 255.
+        assert_eq!(mul255(0xFE01_FE01), 0x00FF_00FF);
+        // Asymmetric lanes: the low lane must not steal from the high one.
+        assert_eq!(mul255(0xFE01_0000), 0x00FF_0000);
+        assert_eq!(mul255(0x0000_FE01), 0x0000_00FF);
+        // Exhaustive single-lane check against exact division.
+        for v in 0..=255u32 {
+            for m in 0..=255u32 {
+                let exact = (v * m + 127) / 255;
+                assert_eq!(mul255(v * m) & 0xFF, exact, "v={v} m={m}");
+            }
+        }
     }
 
     #[test]
