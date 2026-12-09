@@ -345,3 +345,55 @@ fn simulation_benchmark() {
         "simulation too slow: {elapsed:?}"
     );
 }
+
+#[test]
+fn rapid_mode_switching_is_safe() {
+    let mut w = world(20);
+    let windows = [window(1, 0, 300, 1920)];
+    for i in 0..100 {
+        w.set_mode(WeatherMode::ALL[i % WeatherMode::ALL.len()]);
+        for _ in 0..12 {
+            w.update(DT, &windows, &[]);
+        }
+    }
+    // Let the last fade finish.
+    for _ in 0..180 {
+        w.update(DT, &windows, &[]);
+    }
+    assert!(w.particles.live() <= w.particles.capacity());
+    assert!((w.fade - 1.0).abs() < 1e-3, "fade stuck at {}", w.fade);
+}
+
+#[test]
+fn dt_spikes_are_clamped() {
+    let mut w = world(21);
+    let before = w.time;
+    w.update(10.0, &[], &[]);
+    assert!(w.time - before <= 1.0 / 30.0 + 1e-6);
+}
+
+#[test]
+fn hit_prefers_the_topmost_ledge_below_the_particle() {
+    let mut w = world(22);
+    let windows = [
+        // Short front window: does not vertically cover the back window's edge.
+        TrackedWindow {
+            id: 1,
+            rect: Rect::new(0, 200, 800, 350),
+            ledge_eligible: true,
+        },
+        TrackedWindow {
+            id: 2,
+            rect: Rect::new(0, 400, 1920, 800),
+            ledge_eligible: true,
+        },
+    ];
+    w.update(DT, &windows, &[]);
+    // A particle falling from above crosses the y=200 ledge first.
+    assert_eq!(w.surfaces.hit(500.0, 0.0, 500.0), Some((1, 200.0)));
+    // One already below 200 continues to the y=400 ledge.
+    assert_eq!(w.surfaces.hit(500.0, 250.0, 500.0), Some((2, 400.0)));
+    // Outside the front window only the back ledge exists.
+    assert_eq!(w.surfaces.hit(1500.0, 0.0, 500.0), Some((2, 400.0)));
+    assert_eq!(w.surfaces.hit(1500.0, 0.0, 300.0), None);
+}
