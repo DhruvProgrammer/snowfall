@@ -62,9 +62,16 @@ impl Ctx<'_> {
         }
         let idx = self.rng.int(0, self.monitors.len() as i32) as usize;
         let m = self.monitors[idx];
+        let x0 = m.left as f32 + 40.0;
+        let x1 = m.right as f32 - 40.0;
+        let x = if x1 > x0 {
+            self.rng.range(x0, x1)
+        } else {
+            (m.left + m.right) as f32 * 0.5
+        };
         (
-            self.rng.range(m.left as f32 + 40.0, m.right as f32 - 40.0),
-            m.bottom as f32 - self.rng.range(10.0, m.height() as f32 * 0.3),
+            x,
+            m.bottom as f32 - self.rng.range(10.0, m.height().max(20) as f32 * 0.3),
         )
     }
 
@@ -649,6 +656,7 @@ fn update_fireworks(s: &mut FireworksState, ctx: &mut Ctx, dt: f32) {
                 1 => max_speed * rng.range(0.85, 1.05),
                 _ => rng.range(60.0, 150.0),
             };
+            let life = rng.range(1.2, 2.4);
             let p = Particle {
                 kind: Kind::Star,
                 x: b.x,
@@ -658,8 +666,8 @@ fn update_fireworks(s: &mut FireworksState, ctx: &mut Ctx, dt: f32) {
                 size: rng.range(1.6, 3.4),
                 alpha: 1.0,
                 color: if rng.chance(0.18) { 3 } else { b.color },
-                life: rng.range(1.2, 2.4),
-                max_life: 2.4,
+                life,
+                max_life: life,
                 ..Default::default()
             };
             ctx.particles.spawn(p);
