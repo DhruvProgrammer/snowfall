@@ -1,0 +1,14 @@
+# Rust build artifacts
+/target/
+
+# Local app data written while running
+*.log
+*.pdb
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Generated preview frames from the dev example
+preview_*.png
