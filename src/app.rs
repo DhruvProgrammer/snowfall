@@ -38,9 +38,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 const MESSAGE_CLASS: &str = "SnowfallMessage";
-const HOTKEY_ID: i32 = 1;
+const HOTKEY_PAUSE_ID: i32 = 1;
+const HOTKEY_QUIT_ID: i32 = 2;
 const HOTKEY_MODS: u32 = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
-const HOTKEY_VK: u32 = b'S' as u32;
+const HOTKEY_PAUSE_VK: u32 = b'S' as u32;
+const HOTKEY_QUIT_VK: u32 = b'D' as u32;
 const PBT_APMSUSPEND: u32 = 0x0004;
 const PBT_APMRESUMESUSPEND: u32 = 0x0007;
 const PBT_APMRESUMEAUTOMATIC: u32 = 0x0012;
@@ -59,6 +61,7 @@ static TRAY_EVENT: AtomicU32 = AtomicU32::new(0);
 static TRAY_RECREATE: AtomicBool = AtomicBool::new(false);
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 static HOTKEY_PRESSED: AtomicBool = AtomicBool::new(false);
+static QUIT_HOTKEY_PRESSED: AtomicBool = AtomicBool::new(false);
 static SUSPENDED: AtomicBool = AtomicBool::new(false);
 static DISPLAY_OFF: AtomicBool = AtomicBool::new(false);
 
@@ -118,7 +121,11 @@ unsafe extern "system" fn message_proc(
             0
         }
         WM_HOTKEY => {
-            HOTKEY_PRESSED.store(true, Ordering::Relaxed);
+            match wparam as i32 {
+                HOTKEY_PAUSE_ID => HOTKEY_PRESSED.store(true, Ordering::Relaxed),
+                HOTKEY_QUIT_ID => QUIT_HOTKEY_PRESSED.store(true, Ordering::Relaxed),
+                _ => {}
+            }
             0
         }
         WM_POWERBROADCAST => {
@@ -274,11 +281,18 @@ impl App {
         windows::tracked_windows(&mut app.tracked);
         windows::taskbars(&mut app.taskbars);
 
-        // Global hotkey: Ctrl+Alt+S toggles pause.
-        let hotkey_ok =
-            unsafe { RegisterHotKey(msg_hwnd, HOTKEY_ID, HOTKEY_MODS as _, HOTKEY_VK) } != 0;
-        if !hotkey_ok {
+        // Global hotkeys: Ctrl+Alt+S toggles pause, Ctrl+Alt+D quits.
+        let pause_ok =
+            unsafe { RegisterHotKey(msg_hwnd, HOTKEY_PAUSE_ID, HOTKEY_MODS as _, HOTKEY_PAUSE_VK) }
+                != 0;
+        if !pause_ok {
             log("WARN", "could not register Ctrl+Alt+S hotkey");
+        }
+        let quit_ok =
+            unsafe { RegisterHotKey(msg_hwnd, HOTKEY_QUIT_ID, HOTKEY_MODS as _, HOTKEY_QUIT_VK) }
+                != 0;
+        if !quit_ok {
+            log("WARN", "could not register Ctrl+Alt+D hotkey");
         }
 
         log(
@@ -342,6 +356,10 @@ impl App {
             }
             if HOTKEY_PRESSED.swap(false, Ordering::Relaxed) {
                 self.toggle_pause();
+            }
+            if QUIT_HOTKEY_PRESSED.swap(false, Ordering::Relaxed) {
+                log("INFO", "quit hotkey pressed");
+                self.quit = true;
             }
             if REBUILD_REQUESTED.swap(false, Ordering::Relaxed) {
                 self.refresh_monitors();
@@ -556,7 +574,8 @@ impl App {
         self.save_settings();
         self.tray = None;
         unsafe {
-            UnregisterHotKey(self.msg_hwnd, HOTKEY_ID);
+            UnregisterHotKey(self.msg_hwnd, HOTKEY_PAUSE_ID);
+            UnregisterHotKey(self.msg_hwnd, HOTKEY_QUIT_ID);
             if self.power_notify != 0 {
                 UnregisterPowerSettingNotification(self.power_notify);
             }
