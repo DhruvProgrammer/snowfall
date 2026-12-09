@@ -99,7 +99,7 @@ impl TrayIcon {
             nid.uCallbackMessage = TRAY_CALLBACK;
             nid.hIcon = self.icon;
             let tip = wide(&format!(
-                "Snowfall - {} (Ctrl+Alt+S to pause)",
+                "Snowfall - {} (Ctrl+Alt+S pause, Ctrl+Alt+D quit)",
                 self.mode.label()
             ));
             let n = tip.len().min(nid.szTip.len());
