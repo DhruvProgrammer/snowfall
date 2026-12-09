@@ -63,7 +63,7 @@ fn main() {
                     }
                 }
             }
-            println!("cargo:rustc-link-arg={}", res.display());
+            println!("cargo:rustc-link-arg-bins={}", res.display());
         }
         _ => println!("cargo:warning=resource compilation failed; continuing without an icon"),
     }
