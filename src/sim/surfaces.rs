@@ -181,17 +181,28 @@ impl SurfaceMap {
             self.front_rects.push(w.rect);
         }
 
-        // Taskbar ledges. Only the top edge of a bottom-ish taskbar makes sense.
+        // Taskbar ledges. Only the top edge of a taskbar docked near the
+        // bottom of its own monitor makes sense.
         for (i, tb) in taskbars.iter().enumerate() {
             if tb.height() < 8 || tb.width() < 200 {
                 continue;
             }
+            let mid_x = tb.left + tb.width() / 2;
             let mid_y = tb.top + tb.height() / 2;
-            if mid_y < bounds.top + bounds.height() / 2 {
+            let Some(mon) = monitors
+                .iter()
+                .find(|m| mid_x >= m.left && mid_x < m.right && mid_y >= m.top && mid_y < m.bottom)
+            else {
+                continue;
+            };
+            if mid_y < mon.top + mon.height() / 2 {
                 continue; // top/left/right taskbar: not supported as a ledge
             }
             let mut x0 = tb.left.max(bounds.left);
             let mut x1 = tb.right.min(bounds.right);
+            // The taskbar is topmost; nothing reliably occludes its top edge,
+            // and stale cutter data from window processing must not leak in.
+            self.cutters.clear();
             self.reconcile(
                 TASKBAR_ID_BASE + i as u64,
                 SurfaceKind::Taskbar,
