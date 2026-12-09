@@ -3,6 +3,18 @@
 All notable changes to Snowfall are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-10
+
+### Added
+
+- `Ctrl+Alt+D` global hotkey to quit Snowfall (`Ctrl+Alt+S` still toggles pause).
+
+### Fixed
+
+- Packed-lane rounding in the alpha blender could bleed colour between channels on overlapping semi-transparent pixels.
+- Taskbar ledge could be cut by stale occluder data and was missing on vertically stacked monitor layouts.
+- A non-finite frame delta could permanently freeze the simulation; fireworks stars started dimmer than intended; sprites popped at monitor seams; re-selecting the current mode during a fade reset all particles.
+
 ## [0.1.0] - 2026-12-09
 
 First public release.
