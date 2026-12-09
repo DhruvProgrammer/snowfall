@@ -14,8 +14,9 @@
 - [x] Tray icon + menu (mode, amount, pause, autostart, quit), per-mode generated icons.
 - [x] Ctrl+Alt+S hotkey, persisted JSON settings, autostart via HKCU Run.
 - [x] Pause on fullscreen foreground / locked session / battery, monitor hot-plug rebuild, topmost re-assertion.
-- [x] Rotating file log, procedural sprites, procedural exe icon, 43 automated tests.
+- [x] Rotating file log, procedural sprites, procedural exe icon, 58 automated tests.
 - [x] `v0.1.0` release build published as `snowfall.exe`.
+- [x] Adversarial review pass: fixed packed-lane blend corruption, stale taskbar occluders, stacked-monitor taskbar detection, NaN `dt` poisoning, fireworks star lifetime, monitor-seam culling, mode re-select reset; added regression tests for each.
 
 ## In progress
 - [ ] Post-release hardening: review findings triage.
