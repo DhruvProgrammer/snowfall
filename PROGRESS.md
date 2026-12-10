@@ -46,7 +46,7 @@
 
 ## Measurements
 (1920x1080, 4 logical cores, Windows 11, release build)
-- Binary: 762 KB. Working set: 23.8 MB.
+- Binary: 820 KB. Working set: 23.8 MB.
 - Frame loop: 58-60 fps average; simulation 0.07-0.16 ms/frame; raster ~3 ms/frame; layered-window push ~2-5 ms/frame.
 - CPU while snowing at default: ~29% of one core (~7% of 4 cores); ~0% when paused.
 - Paused/idle: no redraw, message loop asleep.
