@@ -97,7 +97,7 @@ cargo run
    - **Settings...** - the full control panel (effect, amount, fps, behavior)
    - **Start with Windows** (per-user autostart, no admin needed)
    - **Quit**
-3. Press **Ctrl+Alt+S** anywhere to pause or resume instantly, or **Ctrl+Alt+D** to quit Snowfall.
+3. Press **Ctrl+Alt+S** anywhere to pause or resume instantly, **Ctrl+Alt+F** to force the weather back on, or **Ctrl+Alt+D** to quit Snowfall.
 4. Keep working - the overlay never takes focus and never blocks input.
 5. Drag a window and watch its snow pile slide off.
 
@@ -185,7 +185,7 @@ No. It does not capture the screen, has no telemetry and makes no network calls.
 Yes - on the top edge of every visible window and the taskbar. The pile follows the window's real DWM bounds (not the invisible resize border), ignores hidden parts, and falls off when the window moves or closes.
 
 ### How do I pause or quit it?
-`Ctrl+Alt+S` toggles pause and `Ctrl+Alt+D` quits. The tray menu has Pause and Quit too; quitting removes the tray icon and exits cleanly.
+`Ctrl+Alt+S` toggles pause, `Ctrl+Alt+F` forces the weather back on and `Ctrl+Alt+D` quits. The tray menu has Pause and Quit too; quitting removes the tray icon and exits cleanly.
 
 ### Why is CPU higher than the README says on my machine?
 Cost scales with resolution, monitor count and the Amount setting. Try lowering Amount in the tray menu, or pause when you don't need it. Fullscreen apps are detected and paused automatically.
@@ -207,7 +207,7 @@ Shipped in 0.1.0:
 - [x] Five effects with cross-fade switching
 - [x] Occlusion-aware window ledges + taskbar, heightmap piles, slide-off
 - [x] Rain splashes + lightning, leaf scatter, sakura rest/fade, fireworks bursts
-- [x] Tray menu, intensity presets, pause, autostart, `Ctrl+Alt+S` pause hotkey, `Ctrl+Alt+D` quit hotkey
+- [x] Tray menu, intensity presets, pause, autostart, `Ctrl+Alt+S` pause hotkey, `Ctrl+Alt+F` enable hotkey, `Ctrl+Alt+D` quit hotkey
 - [x] Settings window with effect, amount, frame-rate and behavior controls
 - [x] Fullscreen/lock/battery pause, settings persistence, multi-monitor recovery
 
