@@ -195,6 +195,8 @@ pub struct App {
     monitor_acc: f32,
     stat_acc: f32,
     paused_by_power: bool,
+    /// Set by Ctrl+Alt+F: suppresses automatic pause for the rest of the run.
+    power_override: bool,
     no_pause: bool,
     frames: u64,
     // Frame-cost accumulators (seconds) for the health log.
@@ -285,6 +287,7 @@ impl App {
             monitor_acc: 2.0,
             stat_acc: 0.0,
             paused_by_power: false,
+            power_override: false,
             no_pause: options.no_pause,
             frames: 0,
             sim_seconds: 0.0,
@@ -444,6 +447,9 @@ impl App {
                     pause = true;
                     reason = "display off";
                 }
+            }
+            if self.power_override {
+                pause = false;
             }
             if pause != self.paused_by_power {
                 if pause {
@@ -625,14 +631,22 @@ impl App {
         self.sync_ui();
     }
 
-    /// Ctrl+Alt+F: force the weather back on (idempotent resume).
+    /// Ctrl+Alt+F: force the weather back on. Clears a user pause and, if the
+    /// automatic power policy paused us, overrides it for the rest of the run.
     fn enable_weather(&mut self) {
-        if self.settings.paused {
-            self.settings.paused = false;
-            log("INFO", "enabled via hotkey");
-            self.save_settings();
-            self.sync_ui();
+        let was_paused = self.settings.paused || self.paused_by_power;
+        if !was_paused {
+            return;
         }
+        self.settings.paused = false;
+        if self.paused_by_power {
+            self.power_override = true;
+            self.paused_by_power = false;
+            self.overlays.set_visible(true);
+        }
+        log("INFO", "enabled via hotkey");
+        self.save_settings();
+        self.sync_ui();
     }
 
     fn save_settings(&self) {
