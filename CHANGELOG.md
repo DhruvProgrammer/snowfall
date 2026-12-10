@@ -3,6 +3,17 @@
 All notable changes to Snowfall are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- **Settings window**: a custom-drawn control panel (tray menu -> Settings...) with effect picker, amount slider, 30/60 fps choice and behavior toggles (paused, start with Windows, pause on fullscreen apps, pause on battery). Changes apply live and persist.
+- `--open-settings` command line flag to open the window at launch.
+
+### Notes
+
+- The window is a normal window (never topmost over other apps), Per-Monitor DPI aware, and closes back to the tray.
+
 ## [0.1.1] - 2026-12-10
 
 ### Added
