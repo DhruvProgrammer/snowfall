@@ -632,11 +632,13 @@ impl App {
         self.sync_ui();
     }
 
-    /// Ctrl+Alt+G: force the weather back on. Clears a user pause and, if the
-    /// automatic power policy paused us, overrides it for the rest of the run.
+    /// Ctrl+Alt+G: toggle the weather. It used to only resume, which made the
+    /// key feel dead whenever the weather was already running. Toggling always
+    /// gives feedback, and resuming also overrides the automatic power pause.
     fn enable_weather(&mut self) {
-        let was_paused = self.settings.paused || self.paused_by_power;
-        if !was_paused {
+        let paused = self.settings.paused || self.paused_by_power;
+        if !paused {
+            self.toggle_pause();
             return;
         }
         self.settings.paused = false;
