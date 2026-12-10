@@ -3,6 +3,12 @@
 All notable changes to Snowfall are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.5] - 2026-12-10
+
+### Changed
+
+- `Ctrl+Alt+G` now **toggles** the weather (pause/resume). It previously only resumed, so it appeared to do nothing while the weather was already running. Resuming still overrides the automatic fullscreen/battery pause.
+
 ## [0.2.4] - 2026-12-10
 
 ### Changed
