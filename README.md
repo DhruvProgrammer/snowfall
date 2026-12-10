@@ -24,6 +24,7 @@ Snowfall is a free, open-source Windows tray app that draws animated weather **o
 ## Highlights
 
 - **Five seasonal effects** - Snow, Rain, Leaves, Sakura and Fireworks, switchable instantly from the tray menu.
+- **Settings window** - a small, calm UI for effect, amount, frame rate, pause and autostart rules, drawn in the app's own seasonal palette.
 - **Weather that reacts to your real windows** - flakes, leaves and petals land on the top edge of every visible window and the taskbar; piles slide off when a window is dragged, resized, minimised or closed.
 - **Occlusion-aware** - snow only rests on window edges that are actually visible, not on parts hidden behind other windows.
 - **Click-through by design** - `WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE`: clicks, drags and typing always reach the app underneath.
@@ -42,6 +43,14 @@ Snowfall is a free, open-source Windows tray app that draws animated weather **o
 | 🍂 **Leaves** | Autumn | Warm leaves tumble and rotate, settle on ledges, and scatter away when the mouse sweeps through them. |
 | 🌸 **Sakura** | Spring | Pink petals drift slowly, rest on window edges for a long while, then gently fade. |
 | 🎆 **Fireworks** | Celebrations | Shells rise from the bottom of the screen and burst into sphere, ring or willow patterns with gravity and fading embers. |
+
+## Settings window
+
+Right-click the tray icon and choose **Settings...** (or launch with `--open-settings`) to get a proper little control panel instead of hunting through menus:
+
+![Snowfall settings window](docs/media/settings-window.png)
+
+It controls the effect, the amount slider, the frame rate (30/60 fps) and the behavior toggles (paused, start with Windows, pause on fullscreen apps, pause on battery). Changes apply live to the running overlay and persist to `%APPDATA%\Snowfall\settings.json`. The window is a normal window - never topmost over your apps - and closes back to the tray.
 
 ## Install
 
@@ -84,7 +93,8 @@ cargo run
 2. **Right-click the tray icon** for the menu:
    - pick **Snow / Rain / Leaves / Sakura / Fireworks**
    - **Amount** - 25% to 200% particle intensity
-   - **Pause / Resume**
+   - **Paused**
+   - **Settings...** - the full control panel (effect, amount, fps, behavior)
    - **Start with Windows** (per-user autostart, no admin needed)
    - **Quit**
 3. Press **Ctrl+Alt+S** anywhere to pause or resume instantly, or **Ctrl+Alt+D** to quit Snowfall.
@@ -100,10 +110,10 @@ Handy for scripting and for testing:
 ```text
 snowfall.exe [--mode snow|rain|leaves|sakura|fireworks]
              [--intensity 0.1..2.0] [--paused] [--no-pause]
-             [--smoke <seconds>] [--help]
+             [--open-settings] [--smoke <seconds>] [--help]
 ```
 
-`--smoke` runs for N seconds and exits - useful to check the app starts on your machine. `--no-pause` ignores the fullscreen/battery pause for testing.
+`--open-settings` shows the settings window on launch. `--smoke` runs for N seconds and exits - useful to check the app starts on your machine. `--no-pause` ignores the fullscreen/battery pause for testing.
 
 ## Performance and politeness
 
@@ -198,12 +208,12 @@ Shipped in 0.1.0:
 - [x] Occlusion-aware window ledges + taskbar, heightmap piles, slide-off
 - [x] Rain splashes + lightning, leaf scatter, sakura rest/fade, fireworks bursts
 - [x] Tray menu, intensity presets, pause, autostart, `Ctrl+Alt+S` pause hotkey, `Ctrl+Alt+D` quit hotkey
+- [x] Settings window with effect, amount, frame-rate and behavior controls
 - [x] Fullscreen/lock/battery pause, settings persistence, multi-monitor recovery
 
 Planned / ideas:
 
 - [ ] Code-signed builds and an optional installer
-- [ ] Settings window (currently the tray menu + JSON file)
 - [ ] Wallpaper gallery per season
 - [ ] Playful extras: snowballs → snowman, a desk critter, decorated trees, taskbar snowplough
 - [ ] Thunder sound for rain (opt-in)
