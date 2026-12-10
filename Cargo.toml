@@ -1,6 +1,6 @@
 [package]
 name = "snowfall"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2021"
 rust-version = "1.74"
 description = "Cozy seasonal weather overlay for Windows: snow, rain, leaves, sakura and fireworks that interact with your real windows."
