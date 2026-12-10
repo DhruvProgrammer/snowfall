@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const APP_NAME: &str = "Snowfall";
-const VERSION: &str = "0.1.1";
+const VERSION: &str = "0.2.0";
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
