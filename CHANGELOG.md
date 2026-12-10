@@ -3,6 +3,12 @@
 All notable changes to Snowfall are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-10
+
+### Added
+
+- `Ctrl+Alt+F` global hotkey to enable/resume the weather (alongside `Ctrl+Alt+S` pause and `Ctrl+Alt+D` quit).
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
