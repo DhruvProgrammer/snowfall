@@ -3,6 +3,12 @@
 All notable changes to Snowfall are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-12-10
+
+### Changed
+
+- The enable hotkey is now **`Ctrl+Shift+F`** (was `Ctrl+Alt+F`). Pause stays `Ctrl+Alt+S`, quit stays `Ctrl+Alt+D`.
+
 ## [0.2.2] - 2026-12-10
 
 ### Changed
