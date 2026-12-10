@@ -44,9 +44,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 const MESSAGE_CLASS: &str = "SnowfallMessage";
 const HOTKEY_PAUSE_ID: i32 = 1;
 const HOTKEY_QUIT_ID: i32 = 2;
+const HOTKEY_ENABLE_ID: i32 = 3;
 const HOTKEY_MODS: u32 = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
 const HOTKEY_PAUSE_VK: u32 = b'S' as u32;
 const HOTKEY_QUIT_VK: u32 = b'D' as u32;
+const HOTKEY_ENABLE_VK: u32 = b'F' as u32;
 const PBT_APMSUSPEND: u32 = 0x0004;
 const PBT_APMRESUMESUSPEND: u32 = 0x0007;
 const PBT_APMRESUMEAUTOMATIC: u32 = 0x0012;
@@ -66,6 +68,7 @@ static TRAY_RECREATE: AtomicBool = AtomicBool::new(false);
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 static HOTKEY_PRESSED: AtomicBool = AtomicBool::new(false);
 static QUIT_HOTKEY_PRESSED: AtomicBool = AtomicBool::new(false);
+static ENABLE_HOTKEY_PRESSED: AtomicBool = AtomicBool::new(false);
 static SUSPENDED: AtomicBool = AtomicBool::new(false);
 static DISPLAY_OFF: AtomicBool = AtomicBool::new(false);
 
@@ -130,6 +133,7 @@ unsafe extern "system" fn message_proc(
             match wparam as i32 {
                 HOTKEY_PAUSE_ID => HOTKEY_PRESSED.store(true, Ordering::Relaxed),
                 HOTKEY_QUIT_ID => QUIT_HOTKEY_PRESSED.store(true, Ordering::Relaxed),
+                HOTKEY_ENABLE_ID => ENABLE_HOTKEY_PRESSED.store(true, Ordering::Relaxed),
                 _ => {}
             }
             0
@@ -295,7 +299,8 @@ impl App {
             app.open_settings();
         }
 
-        // Global hotkeys: Ctrl+Alt+S toggles pause, Ctrl+Alt+D quits.
+        // Global hotkeys: Ctrl+Alt+S toggles pause, Ctrl+Alt+F enables,
+        // Ctrl+Alt+D quits.
         let pause_ok =
             unsafe { RegisterHotKey(msg_hwnd, HOTKEY_PAUSE_ID, HOTKEY_MODS as _, HOTKEY_PAUSE_VK) }
                 != 0;
@@ -307,6 +312,17 @@ impl App {
                 != 0;
         if !quit_ok {
             log("WARN", "could not register Ctrl+Alt+D hotkey");
+        }
+        let enable_ok = unsafe {
+            RegisterHotKey(
+                msg_hwnd,
+                HOTKEY_ENABLE_ID,
+                HOTKEY_MODS as _,
+                HOTKEY_ENABLE_VK,
+            )
+        } != 0;
+        if !enable_ok {
+            log("WARN", "could not register Ctrl+Alt+F hotkey");
         }
 
         log(
@@ -370,6 +386,9 @@ impl App {
             }
             if HOTKEY_PRESSED.swap(false, Ordering::Relaxed) {
                 self.toggle_pause();
+            }
+            if ENABLE_HOTKEY_PRESSED.swap(false, Ordering::Relaxed) {
+                self.enable_weather();
             }
             if QUIT_HOTKEY_PRESSED.swap(false, Ordering::Relaxed) {
                 log("INFO", "quit hotkey pressed");
@@ -606,6 +625,16 @@ impl App {
         self.sync_ui();
     }
 
+    /// Ctrl+Alt+F: force the weather back on (idempotent resume).
+    fn enable_weather(&mut self) {
+        if self.settings.paused {
+            self.settings.paused = false;
+            log("INFO", "enabled via hotkey");
+            self.save_settings();
+            self.sync_ui();
+        }
+    }
+
     fn save_settings(&self) {
         if let Err(e) = settings::save(&self.settings) {
             log("WARN", &format!("could not save settings: {e}"));
@@ -657,6 +686,7 @@ impl App {
         unsafe {
             UnregisterHotKey(self.msg_hwnd, HOTKEY_PAUSE_ID);
             UnregisterHotKey(self.msg_hwnd, HOTKEY_QUIT_ID);
+            UnregisterHotKey(self.msg_hwnd, HOTKEY_ENABLE_ID);
             if self.power_notify != 0 {
                 UnregisterPowerSettingNotification(self.power_notify);
             }
