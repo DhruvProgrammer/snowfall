@@ -32,6 +32,7 @@ const ID_INT_BASE: u32 = 200;
 const ID_PAUSE: u32 = 300;
 const ID_AUTOSTART: u32 = 301;
 const ID_QUIT: u32 = 302;
+const ID_SETTINGS: u32 = 303;
 
 /// Intensities offered in the tray "Amount" submenu.
 pub const INTENSITIES: [f32; 6] = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0];
@@ -42,6 +43,7 @@ pub enum TrayCommand {
     Intensity(f32),
     TogglePause,
     ToggleAutostart,
+    OpenSettings,
     Quit,
 }
 
@@ -155,6 +157,8 @@ impl TrayIcon {
             AppendMenuW(menu, MF_SEPARATOR, 0, ptr::null());
             let pause = wide("Paused");
             AppendMenuW(menu, check(s.paused), ID_PAUSE as usize, pause.as_ptr());
+            let settings = wide("Settings...");
+            AppendMenuW(menu, MF_STRING, ID_SETTINGS as usize, settings.as_ptr());
             let autostart = wide("Start with Windows");
             AppendMenuW(
                 menu,
@@ -196,6 +200,7 @@ impl TrayIcon {
             match id {
                 ID_PAUSE => Some(TrayCommand::TogglePause),
                 ID_AUTOSTART => Some(TrayCommand::ToggleAutostart),
+                ID_SETTINGS => Some(TrayCommand::OpenSettings),
                 ID_QUIT => Some(TrayCommand::Quit),
                 _ => None,
             }
