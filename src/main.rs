@@ -8,6 +8,7 @@
 mod app;
 mod overlay;
 mod platform;
+mod ui;
 
 use std::ptr;
 
@@ -85,6 +86,7 @@ Options:
   --intensity <0.1-2.0>                       Particle amount
   --paused                                   Start paused
   --no-pause                                 Ignore fullscreen/battery pause (testing)
+  --open-settings                            Open the settings window at startup
   --smoke <seconds>                          Run for N seconds then exit (testing)
   --help                                     Show this help
 ";
@@ -120,6 +122,7 @@ fn parse_args(args: &[String]) -> ParsedArgs {
             }
             "--paused" => options.paused = true,
             "--no-pause" => options.no_pause = true,
+            "--open-settings" => options.open_settings = true,
             "--smoke" => {
                 i += 1;
                 let Some(v) = args.get(i) else {
