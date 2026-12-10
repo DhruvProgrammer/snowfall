@@ -3,6 +3,12 @@
 All notable changes to Snowfall are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-10
+
+### Changed
+
+- `Ctrl+Alt+F` now also overrides the automatic pause (fullscreen app, battery, display off) for the rest of the run, so it reliably brings the weather back when the power policy is what paused it.
+
 ## [0.2.1] - 2026-12-10
 
 ### Added
