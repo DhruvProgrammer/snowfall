@@ -31,7 +31,7 @@ use windows_sys::Win32::System::Threading::{
     CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, INFINITE, TIMER_ALL_ACCESS,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
+    RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
 };
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -46,10 +46,10 @@ const HOTKEY_PAUSE_ID: i32 = 1;
 const HOTKEY_QUIT_ID: i32 = 2;
 const HOTKEY_ENABLE_ID: i32 = 3;
 const HOTKEY_MODS: u32 = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
-const HOTKEY_ENABLE_MODS: u32 = MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT;
+const HOTKEY_ENABLE_MODS: u32 = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
 const HOTKEY_PAUSE_VK: u32 = b'S' as u32;
 const HOTKEY_QUIT_VK: u32 = b'D' as u32;
-const HOTKEY_ENABLE_VK: u32 = b'F' as u32;
+const HOTKEY_ENABLE_VK: u32 = b'G' as u32;
 const PBT_APMSUSPEND: u32 = 0x0004;
 const PBT_APMRESUMESUSPEND: u32 = 0x0007;
 const PBT_APMRESUMEAUTOMATIC: u32 = 0x0012;
@@ -196,7 +196,7 @@ pub struct App {
     monitor_acc: f32,
     stat_acc: f32,
     paused_by_power: bool,
-    /// Set by Ctrl+Shift+F: suppresses automatic pause for the rest of the run.
+    /// Set by Ctrl+Alt+G: suppresses automatic pause for the rest of the run.
     power_override: bool,
     no_pause: bool,
     frames: u64,
@@ -303,7 +303,7 @@ impl App {
             app.open_settings();
         }
 
-        // Global hotkeys: Ctrl+Alt+S toggles pause, Ctrl+Shift+F enables,
+        // Global hotkeys: Ctrl+Alt+S toggles pause, Ctrl+Alt+G enables,
         // Ctrl+Alt+D quits.
         let pause_ok =
             unsafe { RegisterHotKey(msg_hwnd, HOTKEY_PAUSE_ID, HOTKEY_MODS as _, HOTKEY_PAUSE_VK) }
@@ -326,7 +326,7 @@ impl App {
             )
         } != 0;
         if !enable_ok {
-            log("WARN", "could not register Ctrl+Shift+F hotkey");
+            log("WARN", "could not register Ctrl+Alt+G hotkey");
         }
 
         log(
@@ -632,7 +632,7 @@ impl App {
         self.sync_ui();
     }
 
-    /// Ctrl+Shift+F: force the weather back on. Clears a user pause and, if the
+    /// Ctrl+Alt+G: force the weather back on. Clears a user pause and, if the
     /// automatic power policy paused us, overrides it for the rest of the run.
     fn enable_weather(&mut self) {
         let was_paused = self.settings.paused || self.paused_by_power;
