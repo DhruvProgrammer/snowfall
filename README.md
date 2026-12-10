@@ -185,7 +185,7 @@ No. It does not capture the screen, has no telemetry and makes no network calls.
 Yes - on the top edge of every visible window and the taskbar. The pile follows the window's real DWM bounds (not the invisible resize border), ignores hidden parts, and falls off when the window moves or closes.
 
 ### How do I pause or quit it?
-`Ctrl+Alt+S` toggles pause, `Ctrl+Alt+F` forces the weather back on and `Ctrl+Alt+D` quits. The tray menu has Pause and Quit too; quitting removes the tray icon and exits cleanly.
+`Ctrl+Alt+S` toggles pause, `Ctrl+Alt+F` forces the weather back on (it also overrides the automatic fullscreen/battery pause for the rest of the run) and `Ctrl+Alt+D` quits. The tray menu has Pause and Quit too; quitting removes the tray icon and exits cleanly.
 
 ### Why is CPU higher than the README says on my machine?
 Cost scales with resolution, monitor count and the Amount setting. Try lowering Amount in the tray menu, or pause when you don't need it. Fullscreen apps are detected and paused automatically.
