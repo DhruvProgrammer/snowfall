@@ -3,12 +3,14 @@
 use std::ffi::c_void;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::Instant;
 
 use crate::overlay::{OverlayManager, REBUILD_REQUESTED};
 use crate::platform::monitors::{self, Monitor};
 use crate::platform::tray::{self, TrayCommand, TrayIcon};
 use crate::platform::{autostart, cursor_pos, power, wide, windows};
+use crate::ui::{self, UiCommand};
 use snowfall::logging::log;
 use snowfall::render::sprites::Sprites;
 use snowfall::settings::{self, Settings};
@@ -18,6 +20,7 @@ use windows_sys::core::GUID;
 use windows_sys::Win32::Foundation::{
     HANDLE, HINSTANCE, HWND, LPARAM, LRESULT, WAIT_OBJECT_0, WPARAM,
 };
+use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
 use windows_sys::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 use windows_sys::Win32::System::Power::{
     RegisterPowerSettingNotification, UnregisterPowerSettingNotification, HPOWERNOTIFY,
@@ -30,11 +33,12 @@ use windows_sys::Win32::System::Threading::{
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
 };
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, MsgWaitForMultipleObjectsEx, PeekMessageW,
     PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, TranslateMessage, MSG, PM_REMOVE,
-    QS_ALLINPUT, WM_CONTEXTMENU, WM_DESTROY, WM_HOTKEY, WM_LBUTTONUP, WM_POWERBROADCAST, WM_QUIT,
-    WM_RBUTTONUP, WNDCLASSEXW, WS_POPUP,
+    QS_ALLINPUT, SW_SHOWNORMAL, WM_CONTEXTMENU, WM_DESTROY, WM_HOTKEY, WM_LBUTTONUP,
+    WM_POWERBROADCAST, WM_QUIT, WM_RBUTTONUP, WNDCLASSEXW, WS_POPUP,
 };
 
 const MESSAGE_CLASS: &str = "SnowfallMessage";
@@ -74,6 +78,8 @@ pub struct AppOptions {
     pub paused: bool,
     /// Ignore fullscreen / battery pause (used by smoke tests).
     pub no_pause: bool,
+    /// Open the settings window at startup.
+    pub open_settings: bool,
 }
 
 pub fn create_message_window(hinstance: HINSTANCE) -> HWND {
@@ -172,6 +178,8 @@ pub struct App {
     sprites: Sprites,
     tray: Option<TrayIcon>,
     power_notify: HPOWERNOTIFY,
+    ui_tx: Sender<UiCommand>,
+    ui_rx: Receiver<UiCommand>,
 
     monitors: Vec<Monitor>,
     tracked: Vec<TrackedWindow>,
@@ -248,6 +256,7 @@ impl App {
                 DEVICE_NOTIFY_WINDOW_HANDLE,
             )
         };
+        let (ui_tx, ui_rx) = ui::channel();
 
         let mut app = Self {
             hinstance,
@@ -261,6 +270,8 @@ impl App {
             sprites,
             tray,
             power_notify,
+            ui_tx,
+            ui_rx,
             monitors,
             tracked: Vec::new(),
             taskbars: Vec::new(),
@@ -280,6 +291,9 @@ impl App {
         app.tracked = Vec::new();
         windows::tracked_windows(&mut app.tracked);
         windows::taskbars(&mut app.taskbars);
+        if options.open_settings {
+            app.open_settings();
+        }
 
         // Global hotkeys: Ctrl+Alt+S toggles pause, Ctrl+Alt+D quits.
         let pause_ok =
@@ -363,6 +377,9 @@ impl App {
             }
             if REBUILD_REQUESTED.swap(false, Ordering::Relaxed) {
                 self.refresh_monitors();
+            }
+            while let Ok(cmd) = self.ui_rx.try_recv() {
+                self.apply_ui_command(cmd);
             }
         }
         self.shutdown();
@@ -490,33 +507,95 @@ impl App {
         };
         let Some(cmd) = cmd else { return };
         match cmd {
-            TrayCommand::Mode(m) => {
-                self.settings.mode = m;
-                self.world.set_mode(m);
-                if let Some(tray) = self.tray.as_mut() {
-                    tray.set_mode(m, &self.sprites);
-                }
-                log("INFO", &format!("mode -> {}", m.slug()));
-                self.save_settings();
-            }
-            TrayCommand::Intensity(v) => {
-                self.settings.intensity = v;
-                self.world.set_intensity(v);
-                log("INFO", &format!("intensity -> {v:.2}"));
-                self.save_settings();
-            }
+            TrayCommand::Mode(m) => self.set_mode(m),
+            TrayCommand::Intensity(v) => self.set_intensity(v),
             TrayCommand::TogglePause => self.toggle_pause(),
-            TrayCommand::ToggleAutostart => {
-                let on = !self.settings.autostart;
-                if autostart::set_enabled(on) {
-                    self.settings.autostart = on;
-                    log("INFO", &format!("autostart -> {on}"));
-                    self.save_settings();
-                } else {
-                    log("WARN", "could not update the Run registry key");
-                }
-            }
+            TrayCommand::ToggleAutostart => self.set_autostart(!self.settings.autostart),
+            TrayCommand::OpenSettings => self.open_settings(),
             TrayCommand::Quit => self.quit = true,
+        }
+    }
+
+    fn set_mode(&mut self, m: WeatherMode) {
+        self.settings.mode = m;
+        self.world.set_mode(m);
+        if let Some(tray) = self.tray.as_mut() {
+            tray.set_mode(m, &self.sprites);
+        }
+        log("INFO", &format!("mode -> {}", m.slug()));
+        self.save_settings();
+        self.sync_ui();
+    }
+
+    fn set_intensity(&mut self, v: f32) {
+        self.settings.intensity = v;
+        self.world.set_intensity(v);
+        log("INFO", &format!("intensity -> {v:.2}"));
+        self.save_settings();
+        self.sync_ui();
+    }
+
+    fn set_autostart(&mut self, on: bool) {
+        if autostart::set_enabled(on) {
+            self.settings.autostart = on;
+            log("INFO", &format!("autostart -> {on}"));
+            self.save_settings();
+        } else {
+            log("WARN", "could not update the Run registry key");
+        }
+        self.sync_ui();
+    }
+
+    fn set_fps(&mut self, fps: u32) {
+        if fps != 30 && fps != 60 {
+            return;
+        }
+        self.settings.fps = fps;
+        self.rearm_timer();
+        log("INFO", &format!("fps -> {fps}"));
+        self.save_settings();
+        self.sync_ui();
+    }
+
+    fn rearm_timer(&self) {
+        let period = (1000 / self.settings.fps.max(1)) as i32;
+        let due: i64 = -10_000;
+        unsafe { SetWaitableTimer(self.timer, &due, period, None, ptr::null(), 0) };
+    }
+
+    fn open_settings(&mut self) {
+        if ui::create(self.hinstance, self.ui_tx.clone(), &self.settings).is_some() {
+            ui::show(&self.settings);
+        }
+    }
+
+    /// Push the real settings into the window (if it exists) and repaint it.
+    fn sync_ui(&self) {
+        ui::sync_settings(&self.settings);
+        if let Some(hwnd) = ui::hwnd() {
+            unsafe { InvalidateRect(hwnd, ptr::null(), 0) };
+        }
+    }
+
+    fn apply_ui_command(&mut self, cmd: UiCommand) {
+        log("INFO", &format!("ui command: {cmd:?}"));
+        match cmd {
+            UiCommand::Mode(m) => self.set_mode(m),
+            UiCommand::Intensity(v) => self.set_intensity(v),
+            UiCommand::TogglePause => self.toggle_pause(),
+            UiCommand::ToggleAutostart => self.set_autostart(!self.settings.autostart),
+            UiCommand::ToggleFullscreen => {
+                self.settings.pause_on_fullscreen = !self.settings.pause_on_fullscreen;
+                self.save_settings();
+                self.sync_ui();
+            }
+            UiCommand::ToggleBattery => {
+                self.settings.pause_on_battery = !self.settings.pause_on_battery;
+                self.save_settings();
+                self.sync_ui();
+            }
+            UiCommand::Fps(v) => self.set_fps(v),
+            UiCommand::OpenRepo => open_repo(),
         }
     }
 
@@ -524,6 +603,7 @@ impl App {
         self.settings.paused = !self.settings.paused;
         log("INFO", &format!("paused -> {}", self.settings.paused));
         self.save_settings();
+        self.sync_ui();
     }
 
     fn save_settings(&self) {
@@ -573,6 +653,7 @@ impl App {
         );
         self.save_settings();
         self.tray = None;
+        ui::destroy();
         unsafe {
             UnregisterHotKey(self.msg_hwnd, HOTKEY_PAUSE_ID);
             UnregisterHotKey(self.msg_hwnd, HOTKEY_QUIT_ID);
@@ -581,6 +662,22 @@ impl App {
             }
             windows_sys::Win32::Foundation::CloseHandle(self.timer);
         }
+    }
+}
+
+fn open_repo() {
+    const REPO_URL: &str = "https://github.com/DhruvProgrammer/snowfall";
+    unsafe {
+        let op = wide("open");
+        let url = wide(REPO_URL);
+        ShellExecuteW(
+            ptr::null_mut(),
+            op.as_ptr(),
+            url.as_ptr(),
+            ptr::null(),
+            ptr::null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 
