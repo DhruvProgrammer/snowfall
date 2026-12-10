@@ -121,7 +121,7 @@ Snowfall is built to run all day unnoticed:
 
 | Metric | Value |
 |---|---|
-| Executable size | ~762 KB (single native exe, no runtime) |
+| Executable size | ~820 KB (single native exe, no runtime) |
 | Frame loop | 60 fps (30 fps configurable in `settings.json`) |
 | Simulation cost | ~0.07 ms per frame |
 | Typical CPU | ≈ 0.3 of one core at 1080p with default snow on a 4-core VM (≈ 7% in Task Manager); far lower as a share of total CPU on modern many-core laptops |
