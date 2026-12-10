@@ -19,7 +19,7 @@
 - [x] Adversarial review pass: fixed packed-lane blend corruption, stale taskbar occluders, stacked-monitor taskbar detection, NaN `dt` poisoning, fireworks star lifetime, monitor-seam culling, mode re-select reset; added regression tests for each.
 - [x] `Ctrl+Alt+D` quit hotkey alongside `Ctrl+Alt+S` pause (v0.1.1).
 - [x] Settings window: custom-drawn Win32 panel (brand palette), effect picker, amount slider, fps segment, behavior toggles; live-applied through a command channel (v0.2.0).
-- [x] `Ctrl+Alt+G` enable hotkey alongside pause/quit (originally Ctrl+Alt+F, then Ctrl+Shift+F, rebound in v0.2.4); it also overrides the automatic power pause (v0.2.2).
+- [x] `Ctrl+Alt+G` enable hotkey alongside pause/quit (originally Ctrl+Alt+F, then Ctrl+Shift+F, rebound in v0.2.4, made a toggle in v0.2.5); resuming also overrides the automatic power pause (v0.2.2).
 
 ## In progress
 - [ ] Post-release hardening: review findings triage.
